@@ -1,0 +1,279 @@
+Table Users {
+  id int [pk, increment] // Primary key (auto indexed)
+  name varchar(100)
+  username varchar(100) [unique] // unique index
+  email varchar(255) [unique]    // unique index
+  business_id int [ref: > Business.id, null] // index added
+  password varchar(255)
+  status enum('pending', 'approved', 'rejected') // optional index
+  is_system_owner boolean [default: false] // index added
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (business_id) // filter by business
+    (is_system_owner) // filter system owner
+    (status) // optional, for queries filtering by status
+  }
+}
+
+Table Userdetails {
+  id int [pk, increment]
+  user_id int [ref: > Users.id] // index added
+  phone varchar(20) [null] // optional index
+  gender enum('male', 'female') [null] // optional index
+  image varchar(200) [null]
+  signature varchar(200) [null]
+  address text [null]
+  marital_status enum('married', 'single') [null] // optional index
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (user_id) // foreign key join
+    (phone) // optional: search by phone
+    (gender) // optional: filter by gender
+    (marital_status) // optional: filter by marital_status
+  }
+}
+
+
+Table Business {
+  id int [pk, increment]
+  owner_id int [ref: > Users.id] // index added
+  email varchar(200) [unique] 
+  title varchar(200) // optional index
+  slug varchar(200) [unique]
+  phone varchar(20) [null] // optional index
+  address text [null]
+  logo varchar(200) [null]
+  description text [null]
+  status enum('active', 'inactive') // optional index
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (owner_id) // foreign key filter/join
+    (title) // optional: search by title
+    (phone) // optional: search by phone
+    (status) // optional: filter active/inactive
+  }
+}
+
+
+
+Table User_Logs {
+  id int [pk, increment]
+  user_id int [ref: > Users.id]
+  business_id int [ref: > Business.id, null]
+  action varchar(200)
+  ip_address varchar(50) [null]
+  user_agent text [null]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (user_id)                     // filter/join by user
+    (business_id)                 // filter by business
+    (created_at)                  // filter by date
+    (user_id, created_at)         // composite index: user + date
+  }
+}
+
+
+Table Role {
+  id int [pk, increment]
+  title varchar(200) 
+  slug varchar(200)  [unique]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+}
+
+Table Permission {
+  id int [pk, increment]
+  title varchar(200) 
+  slug varchar(200)  [unique]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+}
+
+Table Role_By_Permission {
+  id int [pk, increment]
+  role_id int [ref: > Role.id]
+  permission_id int [ref: > Permission.id]
+  business_id int [ref: > Business.id, null]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (role_id)                   // join/filter by role
+    (permission_id)             // join/filter by permission
+    (business_id)               // optional: filter by business
+    (role_id, permission_id)    // composite unique: prevent duplicates
+  }
+}
+
+Table Role_By_User {
+  id int [pk, increment]
+  role_id int [ref: > Role.id]
+  user_id int [ref: > Users.id]
+  business_id int [ref: > Business.id, null]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (role_id)                   // filter by role
+    (user_id)                   // filter by user
+    (business_id)               // optional: filter by business
+    (user_id, role_id)           // composite unique: prevent duplicate role assignment
+  }
+}
+
+Table Permission_By_User {
+  id int [pk, increment]
+  permission_id int [ref: > Permission.id]
+  user_id int [ref: > Users.id]
+  business_id int [ref: > Business.id, null]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (permission_id)             // filter by permission
+    (user_id)                   // filter by user
+    (business_id)               // optional: filter by business
+    (user_id, permission_id)     // composite unique: prevent duplicate assignment
+  }
+}
+
+
+Table Package {
+  id int [pk, increment]          // primary key, auto-indexed
+  title varchar(200)              // প্যাকেজের নাম
+  slug varchar(200) [unique]     // URL-friendly unique identifier
+  monthly_price decimal(12,2)     // মাসিক মূল্য
+  yearly_price decimal(12,2)      // বাৎসরিক মূল্য
+  description text [null]         // optional, বিস্তারিত বর্ণনা
+  status enum('active', 'inactive') // package এর current status
+  trial_days int [null]           // optional free trial days
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (slug)     // unique constraint already indexed
+    (status)   // filter active/inactive packages
+    (title)    // optional: search/filter by title
+  }
+}
+
+
+Table Feature {
+  id int [pk, increment]  
+  title varchar(200)
+  slug varchar(200) [unique]
+  description text [null]
+  status enum('active', 'inactive')
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (slug)   // unique index
+    (status) // filter active/inactive
+    (title)  // optional: search by title
+  }
+}
+
+
+Table Package_By_Feature {
+  id int [pk, increment]
+  package_id int [ref: > Package.id] 
+  feature_id int [ref: > Feature.id] 
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (package_id)        // filter by package
+    (feature_id)        // filter by feature
+    (package_id, feature_id) [unique] // prevent duplicate mapping
+  }
+}
+
+
+Table Subscription {
+  id int [pk, increment]
+  package_id int [ref: > Package.id]
+  business_id int [ref: > Business.id]
+  subscription_type enum('monthly', 'yearly')
+  start_date datetime
+  end_date datetime
+    trial_start_date datetime [null]
+  trial_end_date datetime [null]
+  status enum('active', 'expired', 'cancelled')
+  price_paid decimal(10,2)
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (package_id)
+    (business_id)
+    (status)
+    (start_date)
+    (end_date)
+    (business_id, status) // composite
+  }
+}
+
+Table Invoice {
+  id int [pk, increment]
+  package_id int [ref: > Package.id]
+  subscription_id int [ref: > Subscription.id]
+  business_id int [ref: > Business.id]
+  amount decimal(10,2)
+  payment_method enum('card', 'bank_transfer', 'paypal')
+  payment_status enum('paid', 'unpaid')
+  description text [null]
+  created_at datetime
+  updated_at datetime
+  deleted_at datetime [null]
+
+  indexes {
+    (subscription_id)
+    (business_id)
+    (payment_status)
+    (business_id, payment_status) // composite
+  }
+}
+
+Table Notifications {
+  id int [pk, increment]              // primary key
+  user_id int [ref: > Users.id, null] // optional, notification specific to a user
+  business_id int [ref: > Business.id, null] // optional, notification for the whole business
+  type enum('email', 'in_app', 'sms') // type of notification
+  title varchar(200)                  // notification title
+  message text                        // notification message/content
+  status enum('pending','sent','failed') // delivery status
+  sent_at datetime [null]             // optional timestamp when notification sent
+  created_at datetime
+  updated_at datetime
+
+  indexes {
+    (user_id)                         // filter by user
+    (business_id)                     // filter by business
+    (status)                           // filter by status
+    (type)                             // filter by type
+    (created_at)                       // filter recent notifications
+  }
+}
+
